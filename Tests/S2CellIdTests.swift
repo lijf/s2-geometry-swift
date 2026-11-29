@@ -130,6 +130,39 @@ class S2CellIdTests: GeometryTestCase {
         }
     }
     
+    /// Ids that are not cells, as a token from outside may spell them: each is
+    /// answered, none traps. `8` is the smallest Int64, whose negation
+    /// overflows; the last two leave bit 31 as the lowest bit set.
+    func testTokensThatAreNotCells() throws {
+        let tokens = [
+            "8", "80", "8000000000000000", "0000000080000000", "4000000080000000",
+            "f", "ffffffffffffffff", "X", "0", "c", "e000000000000001", "7ffffffffffffffe",
+        ]
+        for token in tokens {
+            let id = try S2CellId(token: token)
+            _ = id.lowestOnBit
+            _ = id.level
+            _ = id.hashValue
+            XCTAssertEqual(Set([id, id]).count, 1, token)
+        }
+        for token in ["8", "8000000000000000", "0000000080000000", "f", "ffffffffffffffff", "X", "0"] {
+            XCTAssertFalse(try S2CellId(token: token).isValid, token)
+        }
+        XCTAssertEqual(try S2CellId(token: "8").lowestOnBit, .min)
+        XCTAssertFalse(S2CellId.sentinel.hashValue == S2CellId.none.hashValue)
+    }
+
+    /// Equal points hash equally, 0 and -0 included, and points that differ in
+    /// one coordinate only do not all share a hash.
+    func testPointHashesCoverEveryCoordinate() {
+        XCTAssertEqual(S2Point(x: 0, y: 1, z: 0), S2Point(x: -0.0, y: 1, z: -0.0))
+        XCTAssertEqual(S2Point(x: 0, y: 1, z: 0).hashValue, S2Point(x: -0.0, y: 1, z: -0.0).hashValue)
+        let byY = Set((0..<100).map { S2Point(x: 1, y: Double($0), z: 2).hashValue })
+        let byZ = Set((0..<100).map { S2Point(x: 1, y: 2, z: Double($0)).hashValue })
+        XCTAssertGreaterThan(byY.count, 90)
+        XCTAssertGreaterThan(byZ.count, 90)
+    }
+
     func testContainment() {
         NSLog("TestContainment")
         

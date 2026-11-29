@@ -96,15 +96,10 @@ public struct S2Point: Comparable, Hashable {
 	
 	// MARK: Hashable
 	
-	public var hashValue: Int {
-		var value: UInt64 = 17
-        value = value.addingReportingOverflow(UInt64(37).multipliedReportingOverflow(by: value.addingReportingOverflow(abs(x).bitPattern).partialValue).partialValue).partialValue
-        
-        value = value.addingReportingOverflow(UInt64(37).multipliedReportingOverflow(by: value.addingReportingOverflow(abs(x).bitPattern).partialValue).partialValue).partialValue
-        
-        value = value.addingReportingOverflow(UInt64(37).multipliedReportingOverflow(by: value.addingReportingOverflow(abs(x).bitPattern).partialValue).partialValue).partialValue
-		value ^= (value >> 32)
-        return Int(Int64(bitPattern: value))
+	public func hash(into hasher: inout Hasher) {
+		hasher.combine(x)
+		hasher.combine(y)
+		hasher.combine(z)
 	}
 	
 	// ---

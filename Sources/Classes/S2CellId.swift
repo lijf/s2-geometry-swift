@@ -223,7 +223,7 @@ public struct S2CellId: Comparable, Hashable {
 		}
 		// We only need to look at even-numbered bits to determine the
 		// level of a valid cell id.
-		x &= -x // Get lowest bit.
+		x &= 0 &- x // Get lowest bit. (Wraps: the negation of Int32.min does not fit.)
 		if ((x & 0x00005555) != 0) {
 			level += 8
 		}
@@ -471,19 +471,14 @@ public struct S2CellId: Comparable, Hashable {
 		will give undefined results or an ArrayIndexOutOfBoundsException.
 	*/
 	private static func overflowInParse(current: UInt64, digit: Int, radix: Int = 10) -> Bool {
-		if current >= 0 {
-			if current < maxValueDivs[radix] {
-				return false
-			}
-			if current > maxValueDivs[radix] {
-				return true
-			}
-			// current == maxValueDivs[radix]
-			return digit > maxValueMods[radix]
+		if current < maxValueDivs[radix] {
+			return false
 		}
-
-		// current < 0: high bit is set
-		return true
+		if current > maxValueDivs[radix] {
+			return true
+		}
+		// current == maxValueDivs[radix]
+		return digit > maxValueMods[radix]
 	}
 	
 	// calculated as 0xffffffffffffffff / radix
@@ -763,15 +758,15 @@ public struct S2CellId: Comparable, Hashable {
 	}
 	
 	/// Return the lowest-numbered bit that is on for cells at the given level.
+	///
+	/// The negation wraps: that of Int64.min, which a token from outside can
+	/// spell ("8"), does not fit and would trap.
 	public var lowestOnBit: Int64 {
-		return id & -id
+		return id & (0 &- id)
 	}
 	
-	public var hashValue: Int {
-		
-//		UInt64
-		
-        return Int(truncatingIfNeeded: (uid >> 32) + uid)
+	public func hash(into hasher: inout Hasher) {
+		hasher.combine(id)
 	}
 	
 	/**
